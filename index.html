@@ -886,6 +886,83 @@
             color: #1976d2;
             outline: none;
         }
+        .gdrive-config-box {
+            margin-bottom: 10px;
+            padding: 11px 12px;
+            background: #fdfbf0;
+            border: 1.5px dashed #d6d0b8;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+        .gdrive-config-box:hover,
+        .gdrive-config-box.dragover {
+            background: #eef6ff;
+            border-color: #2196f3;
+            box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+        }
+        .gdrive-config-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1976d2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        .gdrive-config-sub {
+            font-size: 10.5px;
+            color: #7e7b64;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+        .gdrive-config-feedback {
+            display: none;
+            margin-top: 7px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.4;
+            word-break: break-all;
+        }
+        .gdrive-config-feedback.success {
+            display: block;
+            background: rgba(46, 125, 50, 0.1);
+            color: #2e7d32;
+        }
+        .gdrive-config-feedback.error {
+            display: block;
+            background: rgba(211, 47, 47, 0.1);
+            color: #c62828;
+        }
+        .gdrive-config-actions {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .gdrive-config-action-btn {
+            flex: 1;
+            padding: 7px 10px;
+            border-radius: 7px;
+            border: 1px solid #e0dcc5;
+            background: #f7f6f0;
+            color: #4a483e;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .gdrive-config-action-btn:hover {
+            background: #f0eee2;
+            color: #1976d2;
+            border-color: #c9d9eb;
+        }
         #toast-msg { display: none; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: rgba(33, 150, 243, 0.9); color: white; padding: 12px 24px; border-radius: 30px; z-index: 6000; font-size: 14px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
 
         canvas { display: block; cursor: crosshair; }
@@ -1651,6 +1728,21 @@
                     <button type="button" class="recent-close-btn" onclick="closeGoogleDriveSettingsModal()" title="닫기 (Esc)">✕</button>
                 </div>
             </div>
+            <input type="file" id="gdrive-config-file-input" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="onGDriveConfigFileSelected(event)">
+            <div id="gdrive-config-dropzone" class="gdrive-config-box"
+                 onclick="triggerGDriveConfigFileUpload()"
+                 ondragenter="onGDriveConfigDragOver(event)"
+                 ondragover="onGDriveConfigDragOver(event)"
+                 ondragleave="onGDriveConfigDragLeave(event)"
+                 ondrop="onGDriveConfigDrop(event)">
+                <div class="gdrive-config-title">📂 설정 파일 업로드 (.json / .txt)</div>
+                <div class="gdrive-config-sub">클릭하거나 파일을 여기에 끌어다 놓으면 클라이언트 ID와 폴더명이 자동 입력·저장됩니다.</div>
+                <div id="gdrive-config-feedback" class="gdrive-config-feedback"></div>
+            </div>
+            <div class="gdrive-config-actions">
+                <button type="button" class="gdrive-config-action-btn" onclick="triggerGDriveConfigFileUpload()">⬆️ 설정 파일 불러오기</button>
+                <button type="button" class="gdrive-config-action-btn" onclick="exportGoogleDriveSettingsFile()">⬇️ 설정 파일 내보내기 (.json)</button>
+            </div>
             <div class="gdrive-field">
                 <label class="gdrive-label" for="gdrive-client-id-input">OAuth 2.0 클라이언트 ID (교체 가능)</label>
                 <input type="text" id="gdrive-client-id-input" class="gdrive-input" placeholder="예: 1234567890-xxxx.apps.googleusercontent.com" autocomplete="off">
@@ -1667,12 +1759,13 @@
                 <button type="button" id="gdrive-settings-logout-btn" class="gdrive-btn gdrive-btn-secondary" onclick="logoutGoogleDrive()" style="display:none; color:#d32f2f;">로그아웃</button>
             </div>
             <details class="gdrive-guide-details">
-                <summary>클라이언트 ID 발급 방법 보기 (무료)</summary>
+                <summary>클라이언트 ID 발급 및 설정 파일 사용 방법 (무료)</summary>
                 <div style="margin-top:6px;">
                     1. Google Cloud Console에서 새 프로젝트 생성 후 <b>Google Drive API</b> 사용 설정<br>
                     2. <b>OAuth 동의 화면(외부)</b> 설정 후 <b>테스트 사용자</b>에 본인 구글 이메일 등록<br>
                     3. <b>OAuth 클라이언트 ID(웹 애플리케이션)</b> 생성 시 승인된 자바스크립트 원본에 현재 웹 주소(예: <code>https://gunget.github.io</code>) 등록<br>
-                    4. 발급된 <b>클라이언트 ID</b>를 위 입력란에 붙여넣고 저장
+                    4. 발급된 <b>클라이언트 ID</b>와 폴더명을 입력해 저장한 뒤 <b>[설정 파일 내보내기]</b>로 <code>.json</code> 백업<br>
+                    5. 다른 기기/브라우저에서는 저장한 <code>.json</code>(또는 기존 <code>.txt</code>) 파일만 업로드하면 즉시 적용됩니다.
                 </div>
             </details>
         </div>
@@ -3941,12 +4034,27 @@
         });
     }
 
+    function setGDriveConfigFeedback(msg, type = '') {
+        const el = document.getElementById('gdrive-config-feedback');
+        if (!el) return;
+        el.classList.remove('success', 'error');
+        if (!msg) {
+            el.textContent = '';
+            return;
+        }
+        el.textContent = msg;
+        if (type === 'success' || type === 'error') el.classList.add(type);
+    }
+
     function openGoogleDriveSettingsModal() {
         document.getElementById('disk-dropdown').style.display = 'none';
         const cidInput = document.getElementById('gdrive-client-id-input');
         const folderInput = document.getElementById('gdrive-folder-name-input');
         if (cidInput) cidInput.value = getGDriveClientId();
         if (folderInput) folderInput.value = getGDriveFolderName();
+        setGDriveConfigFeedback('');
+        const dz = document.getElementById('gdrive-config-dropzone');
+        if (dz) dz.classList.remove('dragover');
         updateGoogleDriveAuthUI();
         document.getElementById('gdrive-settings-modal').style.display = 'flex';
     }
@@ -3956,31 +4064,251 @@
         if (m) m.style.display = 'none';
     }
 
+    function applyGoogleDriveSettings(cid, folder, options = {}) {
+        const { closeModal = true, toastMsg = 'Google Drive 연결 설정이 저장되었습니다.' } = options;
+        const cleanCid = String(cid || '').trim();
+        const cleanFolder = String(folder || '').trim() || GDRIVE_DEFAULT_FOLDER;
+        const prevCid = getGDriveClientId();
+        const prevFolder = getGDriveFolderName();
+        try {
+            if (cleanCid) localStorage.setItem(GDRIVE_LS_CLIENT_ID, cleanCid);
+            else localStorage.removeItem(GDRIVE_LS_CLIENT_ID);
+            localStorage.setItem(GDRIVE_LS_FOLDER_NAME, cleanFolder);
+        } catch (e) {
+            alert('브라우저 저장소(localStorage)에 설정을 저장할 수 없습니다.');
+            return false;
+        }
+        const cidInput = document.getElementById('gdrive-client-id-input');
+        const folderInput = document.getElementById('gdrive-folder-name-input');
+        if (cidInput) cidInput.value = cleanCid;
+        if (folderInput) folderInput.value = cleanFolder;
+        if (cleanCid !== prevCid) {
+            gdriveAccessToken = null;
+            gdriveTokenExpiry = 0;
+            gdriveCachedFolderId = null;
+        } else if (cleanFolder !== prevFolder) {
+            gdriveCachedFolderId = null;
+        }
+        updateGoogleDriveAuthUI();
+        if (closeModal) closeGoogleDriveSettingsModal();
+        if (toastMsg) showToast(toastMsg);
+        return true;
+    }
+
     function saveGoogleDriveSettings() {
         const cidInput = document.getElementById('gdrive-client-id-input');
         const folderInput = document.getElementById('gdrive-folder-name-input');
         const cid = cidInput ? cidInput.value.trim() : '';
         const folder = (folderInput ? folderInput.value.trim() : '') || GDRIVE_DEFAULT_FOLDER;
-        const prevCid = getGDriveClientId();
-        const prevFolder = getGDriveFolderName();
-        try {
-            if (cid) localStorage.setItem(GDRIVE_LS_CLIENT_ID, cid);
-            else localStorage.removeItem(GDRIVE_LS_CLIENT_ID);
-            localStorage.setItem(GDRIVE_LS_FOLDER_NAME, folder);
-        } catch (e) {
-            alert('브라우저 저장소(localStorage)에 설정을 저장할 수 없습니다.');
+        applyGoogleDriveSettings(cid, folder, {
+            closeModal: true,
+            toastMsg: 'Google Drive 연결 설정이 저장되었습니다.'
+        });
+    }
+
+    function triggerGDriveConfigFileUpload() {
+        const input = document.getElementById('gdrive-config-file-input');
+        if (input) input.click();
+    }
+
+    function onGDriveConfigDragOver(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dz = document.getElementById('gdrive-config-dropzone');
+        if (dz) dz.classList.add('dragover');
+    }
+
+    function onGDriveConfigDragLeave(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dz = document.getElementById('gdrive-config-dropzone');
+        if (dz && (!e.relatedTarget || !dz.contains(e.relatedTarget))) {
+            dz.classList.remove('dragover');
+        }
+    }
+
+    function onGDriveConfigDrop(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const dz = document.getElementById('gdrive-config-dropzone');
+        if (dz) dz.classList.remove('dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadGoogleDriveConfigFile(file);
+    }
+
+    function onGDriveConfigFileSelected(e) {
+        const input = e.target;
+        const file = input && input.files && input.files[0];
+        if (input) input.value = '';
+        if (file) loadGoogleDriveConfigFile(file);
+    }
+
+    function stripWrappingQuotes(str) {
+        return String(str || '').trim().replace(/^["']|["']$/g, '').trim();
+    }
+
+    function parseGoogleDriveConfigText(rawText) {
+        const text = String(rawText || '').replace(/^\uFEFF/, '').trim();
+        if (!text) return { clientId: '', folderName: '', format: 'empty' };
+
+        // 1) JSON 형식 (전용 설정 JSON 및 Google Cloud Console 원본 OAuth JSON 지원, client_secret은 무시)
+        if (text.startsWith('{')) {
+            try {
+                const parsed = JSON.parse(text);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    const oauthBlock = parsed.web || parsed.installed || null;
+                    const clientId = stripWrappingQuotes(
+                        parsed.clientId ||
+                        parsed.client_id ||
+                        parsed.oauthClientId ||
+                        parsed.oauth_client_id ||
+                        (oauthBlock && (oauthBlock.client_id || oauthBlock.clientId)) ||
+                        ''
+                    );
+                    const folderName = stripWrappingQuotes(
+                        parsed.folderName ||
+                        parsed.folder_name ||
+                        parsed.driveFolder ||
+                        parsed.drive_folder ||
+                        parsed.folder ||
+                        ''
+                    );
+                    const format = (oauthBlock && !parsed.clientId && !parsed.client_id) ? 'google-oauth-json' : 'json';
+                    return { clientId, folderName, format };
+                }
+            } catch (e) {
+                // JSON 파싱 실패 시 아래 텍스트 파서로 폴백
+            }
+        }
+
+        // 2) 텍스트(.txt) 형식 파싱 (key=value, 헤더+값, 단순 2줄 형식 호환)
+        const lines = text.split(/\r?\n/).map(line => line.trim());
+        const clientIdPattern = /\b[0-9]{6,}-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com\b/;
+        let clientId = '';
+        let clientIdLineIdx = -1;
+        let folderName = '';
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (!line) continue;
+            const cidMatch = line.match(clientIdPattern);
+            if (!clientId && cidMatch) {
+                clientId = cidMatch[0];
+                clientIdLineIdx = i;
+                continue;
+            }
+            const kvCid = line.match(/^(?:[-*#]\s*)?(?:client[_ ]?id|클라이언트\s*id|클라이언트\s*아이디)\s*[:=]\s*(.+)$/i);
+            if (!clientId && kvCid) {
+                clientId = stripWrappingQuotes(kvCid[1]);
+                clientIdLineIdx = i;
+                continue;
+            }
+            const kvFolder = line.match(/^(?:[-*#]\s*)?(?:folder[_ ]?name|drive[_ ]?folder|folder|구글\s*드라이브\s*폴더명?|드라이브\s*전용\s*폴더(?:\s*이름)?|전용\s*폴더명?|폴더\s*이름|폴더명)\s*[:=]\s*(.+)$/i);
+            if (!folderName && kvFolder) {
+                folderName = stripWrappingQuotes(kvFolder[1]);
+            }
+        }
+
+        const isHeaderOrComment = (line) => /^(?:[-*#]|\/\/|\[)/.test(line);
+
+        // 헤더 줄(예: "-구글 드라이브 폴더명") 다음 줄에서 폴더명 추출
+        if (!folderName) {
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (!line || i === clientIdLineIdx) continue;
+                if (/(?:폴더|folder)/i.test(line) && isHeaderOrComment(line)) {
+                    for (let j = i + 1; j < lines.length; j++) {
+                        const nextLine = lines[j];
+                        if (!nextLine) continue;
+                        if (j !== clientIdLineIdx && !isHeaderOrComment(nextLine) && !clientIdPattern.test(nextLine)) {
+                            folderName = stripWrappingQuotes(nextLine);
+                        }
+                        break;
+                    }
+                    if (folderName) break;
+                }
+            }
+        }
+
+        // 단순 2줄 텍스트 폴백 (헤더/주석 및 클라이언트 ID 줄 제외 첫 값)
+        if (!folderName) {
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (!line || i === clientIdLineIdx) continue;
+                if (isHeaderOrComment(line) || clientIdPattern.test(line)) continue;
+                folderName = stripWrappingQuotes(line);
+                break;
+            }
+        }
+
+        return { clientId, folderName, format: 'text' };
+    }
+
+    async function loadGoogleDriveConfigFile(file) {
+        if (!file) return;
+        if (file.size > 1024 * 1024) {
+            setGDriveConfigFeedback('설정 파일 크기가 너무 큽니다. (.json 또는 .txt 설정 파일을 선택해 주세요)', 'error');
             return;
         }
-        if (cid !== prevCid) {
-            gdriveAccessToken = null;
-            gdriveTokenExpiry = 0;
-            gdriveCachedFolderId = null;
-        } else if (folder !== prevFolder) {
-            gdriveCachedFolderId = null;
+        try {
+            const rawText = await file.text();
+            const parsed = parseGoogleDriveConfigText(rawText);
+            if (!parsed.clientId && !parsed.folderName) {
+                setGDriveConfigFeedback('설정 파일에서 클라이언트 ID나 폴더 이름을 찾지 못했습니다. (.json 또는 .txt 형식을 확인해 주세요)', 'error');
+                showToast('설정 파일 형식을 인식할 수 없습니다.');
+                return;
+            }
+            const cidInput = document.getElementById('gdrive-client-id-input');
+            const folderInput = document.getElementById('gdrive-folder-name-input');
+            const currentCid = (cidInput ? cidInput.value.trim() : '') || getGDriveClientId();
+            const currentFolder = (folderInput ? folderInput.value.trim() : '') || getGDriveFolderName();
+
+            const finalCid = parsed.clientId || currentCid;
+            const finalFolder = parsed.folderName || currentFolder || GDRIVE_DEFAULT_FOLDER;
+
+            const saved = applyGoogleDriveSettings(finalCid, finalFolder, {
+                closeModal: false,
+                toastMsg: 'Google Drive 설정 파일이 적용되어 저장되었습니다.'
+            });
+            if (saved) {
+                const detail = parsed.clientId && parsed.folderName
+                    ? `클라이언트 ID + 폴더명(${finalFolder})`
+                    : parsed.clientId
+                        ? `클라이언트 ID (폴더명 유지: ${finalFolder})`
+                        : `폴더명(${finalFolder})`;
+                setGDriveConfigFeedback(`✅ "${file.name}" 적용 및 저장 완료 — ${detail}`, 'success');
+            }
+        } catch (err) {
+            setGDriveConfigFeedback('설정 파일을 읽는 중 오류가 발생했습니다.', 'error');
         }
-        updateGoogleDriveAuthUI();
-        closeGoogleDriveSettingsModal();
-        showToast('Google Drive 연결 설정이 저장되었습니다.');
+    }
+
+    function exportGoogleDriveSettingsFile() {
+        const cidInput = document.getElementById('gdrive-client-id-input');
+        const folderInput = document.getElementById('gdrive-folder-name-input');
+        const cid = (cidInput ? cidInput.value.trim() : '') || getGDriveClientId();
+        const folder = (folderInput ? folderInput.value.trim() : '') || getGDriveFolderName();
+        if (!cid) {
+            setGDriveConfigFeedback('내보낼 OAuth 2.0 클라이언트 ID가 비어 있습니다. 먼저 입력하거나 불러와 주세요.', 'error');
+            return;
+        }
+        const payload = {
+            type: 'mindmap-gdrive-config',
+            version: 1,
+            clientId: cid,
+            folderName: folder
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mindmap-gdrive-config.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setGDriveConfigFeedback('✅ "mindmap-gdrive-config.json" 파일로 내보냈습니다.', 'success');
+        showToast('Google Drive 설정 파일(.json)을 내보냈습니다.');
     }
 
     function resetGoogleDriveSettings() {
@@ -3994,6 +4322,7 @@
         const folderInput = document.getElementById('gdrive-folder-name-input');
         if (cidInput) cidInput.value = '';
         if (folderInput) folderInput.value = GDRIVE_DEFAULT_FOLDER;
+        setGDriveConfigFeedback('');
         showToast('Google Drive 설정이 초기화되었습니다.');
     }
 
